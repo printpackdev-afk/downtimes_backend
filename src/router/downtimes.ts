@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { addDowntimes, getDowntimeCauses, getMachines, getDowntimes } from "../DB/nodePG/downtimes.js";
+import { addDowntimes, getDowntimeCauses, getMachines, getDowntimes, getDowntimesFromTheLast24Hours } from "../DB/nodePG/downtimes.js";
 
 export const downtimesRouter = Router()
 
@@ -29,12 +29,22 @@ downtimesRouter.get('/resourses',async (req,res)=>{
 
   const downtimeCauses=await getDowntimeCauses()
   const machines=await getMachines()
-  const downtimes=await getDowntimes()
+  const downtimes=await getDowntimesFromTheLast24Hours()
 
   res.json({
     message:"success",
     downtimeCauses,
     machines,
+    downtimes
+  })
+})
+
+downtimesRouter.get('/',async (req,res)=>{
+
+  const downtimes= await getDowntimes()
+
+  res.json({
+    message:"success",
     downtimes
   })
 })

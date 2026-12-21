@@ -9,7 +9,6 @@ import express from "express";
 import { expressMiddleware as apolloMiddleware } from '@as-integrations/express4';
 import { readFile } from 'node:fs/promises';
 import { pages } from "./router/pages.js";
-import { activities } from "./router/activities.js";
 import { limiter, strictLimiter } from "./middlewares/rateLimit.js";
 import { resolvers } from "./graphql/resolvers.js";
 import { testConnection } from "./DB/nodePG/dbConnection.js";
@@ -39,7 +38,6 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 // app.use(corsMiddleware);
-app.use("/api/activities", limiter, activities);
 app.use("/api/login", strictLimiter, auth);
 app.use('/api/downtimes', downtimesRouter);
 app.use('/api/graphql', [limiter], apolloMiddleware(apolloServer, {

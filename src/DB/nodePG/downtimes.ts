@@ -98,6 +98,7 @@ export async function getMachines(): Promise<IMachine[]> {
 }
 
 export async function getDowntimes(): Promise<INewDowntime[]> {
+  const offset=1;
   try {
     const { rows } = await pool.query<INewDowntime>(`
       SELECT
@@ -117,7 +118,10 @@ export async function getDowntimes(): Promise<INewDowntime[]> {
       ORDER BY
         split_part(m.name, ' ', 1) ASC,
         NULLIF(split_part(m.name, ' ', 2), '')::int DESC NULLS LAST     
-    `);
+      LIMIT 50 OFFSET $1
+    `,
+      [offset]
+  );
 
     return rows;
   } catch (e) {
@@ -125,3 +129,66 @@ export async function getDowntimes(): Promise<INewDowntime[]> {
     throw new Error('Database error while fetching downtimes');
   }
 }
+
+export async function getDowntimesFromTheLast24Hours(): Promise<INewDowntime[]> {
+  try {
+    const { rows } = await pool.query<INewDowntime>(`
+      SELECT
+        d.downtime_id,
+        d.machine_id,
+        m.name AS machine_name,
+        d.cause_id,
+        dc.description AS cause_description,
+        d.started_at,
+        d.details,
+        d.finished_at
+      FROM downtimes d
+      LEFT JOIN machines m
+        ON d.machine_id = m.machine_id
+      LEFT JOIN downtime_causes dc
+        ON d.cause_id = dc.cause_id
+      WHERE d.started_at >= NOW() - INTERVAL '24 hours'
+      ORDER BY d.started_at 
+    `);
+
+    return rows;
+  } catch (e) {
+    console.error('Error getting downtimes from the last 24 hours:', e);
+    throw new Error('Database error while fetching downtimes from the last 24 hours');
+  }
+}
+
+export async function getDowntimesFromDate(date: Date): Promise<INewDowntime[]> {
+  try {
+    const { rows } = await pool.query<INewDowntime>(
+      `
+      SELECT
+        d.downtime_id,
+        d.machine_id,
+        m.name AS machine_name,
+        d.cause_id,
+        dc.description AS cause_description,
+        d.started_at,
+        d.details,
+        d.finished_at
+      FROM downtimes d
+      LEFT JOIN machines m
+        ON d.machine_id = m.machine_id
+      LEFT JOIN downtime_causes dc
+        ON d.cause_id = dc.cause_id
+      WHERE d.started_at >= $1
+      ORDER BY
+        DATE(d.started_at) DESC,
+        split_part(m.name, ' ', 1) ASC,
+        NULLIF(split_part(m.name, ' ', 2), '')::int DESC NULLS LAST   
+      `,
+      [date]
+    );
+
+    return rows;
+  } catch (e) {
+    console.error('Error getting downtimes from date:', e);
+    throw new Error('Database error while fetching downtimes from the specified date');
+  }
+}
+
