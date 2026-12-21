@@ -2,7 +2,7 @@ import { Request, Router } from "express"
 import { verifySync } from "@node-rs/bcrypt"
 import { createUser, getUserByEmail } from "../DB/nodePG/users.js"
 import z from "zod"
-import { IUser } from "../interfaces"
+import { IUser } from "../interfaces.js"
 import { eAccessGranted, emptyCookie, generateAndSerializeToken } from "../middlewares/cookies.js"
 
 export const auth = Router()

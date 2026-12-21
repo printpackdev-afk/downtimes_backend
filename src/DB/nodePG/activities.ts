@@ -1,5 +1,5 @@
 import { generateId } from "../../helpers/generateId.js";
-import { IActivity, DBActivity } from "../../interfaces";
+import { IActivity, DBActivity } from "../../interfaces.js";
 import { pool } from "./dbConnection.js";
 
 export async function getAllActivities(): Promise<DBActivity[]> {

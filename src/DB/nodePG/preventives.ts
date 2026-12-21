@@ -1,4 +1,4 @@
-import { IOrder, IPreventive } from "../../interfaces";
+import { IOrder, IPreventive } from "../../interfaces.js";
 import { pool } from "./dbConnection.js";
 
 export async function getPreventives(): Promise<IPreventive[]> {

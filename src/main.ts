@@ -1,20 +1,21 @@
 // main.ts
 import { ApolloServer } from "@apollo/server";
 import { ApolloServerPluginLandingPageDisabled } from '@apollo/server/plugin/disabled';
-import { auth } from "./controllers/auth.js";
+import { auth } from "./router/auth.js";
 import cookieParser from 'cookie-parser';
 import 'dotenv/config';
 import express from "express";
 import { expressMiddleware as apolloMiddleware } from '@as-integrations/express4';
 import {readFile} from 'node:fs/promises';
-import { pages } from "./controllers/pages.js";
+import { pages } from "./router/pages.js";
 
-import { activities } from "./controllers/activities.js";
+import { activities } from "./router/activities.js";
 import { limiter, strictLimiter } from "./middlewares/rateLimit.js";
 import { resolvers } from "./graphql/resolvers.js";
 import { testConnection } from "./DB/nodePG/dbConnection.js";
 import path from "node:path";
 import { corsMiddleware } from "./middlewares/cors.js";
+import { downtimesRouter } from "./router/downtimes.js";
 
 const __dirname=process.cwd();
 const app = express();
@@ -47,6 +48,7 @@ app.use(cookieParser())
 
 app.use("/api/activities",limiter, activities);
 app.use("/api/login",strictLimiter,auth)
+app.use('/api/downtimes',downtimesRouter)  
 app.use('/api/graphql',[limiter],apolloMiddleware(apolloServer,
   {
     context: async ({ req, res }) => ({
@@ -57,7 +59,7 @@ app.use('/api/graphql',[limiter],apolloMiddleware(apolloServer,
 
 app.use("/",limiter, pages);
 
-export default app; // ✅ don't call app.listen()
+export default app; 
 
 
 if (process.env.NODE_ENV !== "production") {

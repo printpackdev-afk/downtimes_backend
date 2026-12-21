@@ -1,97 +1,62 @@
-import { pool } from "./nodePG/dbConnection";
+import { pool } from "./nodePG/dbConnection.js";
 
 async function main() {
   try {
-    //areas: empaque, papa1, papa2, tortilla, extruido, pellet
 
-    //papa subareas
-    //subarea papa1: bines arriba, bines abajo, tablero bines, cuarto de inspeccion, rebanadora, 
-    //subarea papa2: freidor, condimentador, tablero, cuarto de aceites
+    await pool.query(`sql
 
-    //tortilla subareas: cabezal, horno, freidor, condimentador
-
-    //extruido sub areas:extrusor,horno, condimentador
-
-    //pellet sub areas: freidor, condimentador
-
-    //empaque sub areas:TNA1,2,3,...,10,
-
-    await pool.query(`
       -- AREAS
       CREATE TABLE IF NOT EXISTS areas (
-        area_id SERIAL PRIMARY KEY,
-        name TEXT NOT NULL UNIQUE
+          area_id    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          name       TEXT NOT NULL UNIQUE
       );
 
-      -- SUBAREAS (unique per area, not globally)
-      CREATE TABLE IF NOT EXISTS sub_areas (
-        sub_area_id SERIAL PRIMARY KEY,
-        area_id INT NOT NULL REFERENCES areas(area_id) ON DELETE CASCADE,
-        name TEXT NOT NULL,
-        UNIQUE(area_id, name)
+      -- MACHINES
+      CREATE TABLE IF NOT EXISTS machines (
+          machine_id  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          name        TEXT NOT NULL,
+          area_id     UUID NOT NULL,
+          CONSTRAINT fk_machines_area
+          FOREIGN KEY (area_id) REFERENCES areas (area_id) ON DELETE CASCADE ON UPDATE CASCADE
       );
 
-      -- DENOMINATIONS
-      CREATE TABLE IF NOT EXISTS denominations (
-        denomination_id SERIAL PRIMARY KEY,
-        name TEXT NOT NULL UNIQUE
+      -- DOWNTIME CAUSES
+      CREATE TABLE IF NOT EXISTS downtime_causes (
+          cause_id     SMALLINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+          description  TEXT NOT NULL
       );
 
-      -- PERIODICITY
-      CREATE TABLE IF NOT EXISTS periodicity (
-        periodicity_id SERIAL PRIMARY KEY,
-        name TEXT NOT NULL UNIQUE
+      CREATE EXTENSION IF NOT EXISTS btree_gist;
+
+      -- DOWNTIMES
+      CREATE TABLE IF NOT EXISTS downtimes (
+          downtime_id  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          machine_id   UUID NOT NULL,
+          cause_id     SMALLINT,
+          started_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          details      TEXT,
+          finished_at  TIMESTAMPTZ,
+
+          CONSTRAINT fk_downtimes_machine
+              FOREIGN KEY (machine_id) REFERENCES machines (machine_id) ON DELETE CASCADE UN UPDATE CASCADE,
+
+          CONSTRAINT fk_downtimes_cause
+              FOREIGN KEY (cause_id) REFERENCES downtime_causes (cause_id) ON DELETE CASCADE ON UPDATE CASCADE,
+
+          CONSTRAINT chk_downtimes_dates
+              CHECK (finished_at IS NULL OR finished_at >= started_at),
+
+          CONSTRAINT ex_downtimes_no_overlap
+              EXCLUDE USING gist (
+                  machine_id WITH =,
+                  tstzrange(started_at, finished_at, '[)') WITH &&
+              )
       );
 
-      -- PREVENTIVES
-      CREATE TABLE IF NOT EXISTS preventives (
-        preventive_id SERIAL PRIMARY KEY,
-        sub_area_id INT NOT NULL REFERENCES sub_areas(sub_area_id) ON DELETE CASCADE,
-        description TEXT NOT NULL,
-        denomination_id INT NOT NULL REFERENCES denominations(denomination_id),
-        periodicity_id INT NOT NULL REFERENCES periodicity(periodicity_id)
-      );
+      CREATE INDEX idx_downtimes_started_at
+      ON downtimes (started_at);
 
-      -- ORDER STATUS ENUM
-      DO $$ BEGIN
-        CREATE TYPE order_status AS ENUM ('pending', 'finished', 'cancelled');
-      EXCEPTION WHEN duplicate_object THEN null; END $$;
 
-      -- ORDERS
-      CREATE TABLE IF NOT EXISTS orders (
-        order_id SERIAL PRIMARY KEY,
-        user_id VARCHAR(255) NOT NULL REFERENCES users(user_id),
-        sub_area_id VARCHAR(255) NOT NULL REFERENCES sub_areas(sub_area_id),
-        status order_status NOT NULL DEFAULT 'pending',
-        creation_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        finished_date TIMESTAMP,
-        notes TEXT
-      );
-
-      -- USER ROLE ENUM
-      DO $$ BEGIN
-        CREATE TYPE user_role AS ENUM ('technician','user', 'admin', 'supervisor','visitor');
-      EXCEPTION WHEN duplicate_object THEN null; END $$;
-
-      -- USERS
-      CREATE TABLE IF NOT EXISTS users (
-        user_id VARCHAR(255) PRIMARY KEY,
-        name VARCHAR(255) NOT NULL,
-        email CITEXT UNIQUE NOT NULL, -- case-insensitive
-        password VARCHAR(255) NOT NULL,
-        active BOOLEAN NOT NULL DEFAULT TRUE,
-        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP,
-        expiration_date TIMESTAMP,
-        role user_role NOT NULL DEFAULT 'visitor',
-        otp VARCHAR(6),
-        buffer TEXT
-      );
-
-      -- INDEXES (important for performance)
-      CREATE INDEX IF NOT EXISTS idx_sub_areas_area_id ON sub_areas(area_id);
-      CREATE INDEX IF NOT EXISTS idx_preventives_sub_area_id ON preventives(sub_area_id);
-      CREATE INDEX IF NOT EXISTS idx_orders_user_id ON orders(user_id);
 
     `);
 
