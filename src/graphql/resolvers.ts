@@ -7,7 +7,7 @@ import { createOrder,
   getPreventivesFromSubArea, 
   getSubArea } from "../DB/nodePG/preventives.js"
 import { getAllUsers, getUserById } from "../DB/nodePG/users.js"
-import { DBUser, IOrder, } from "../interfaces"
+import { DBUser, IOrder, } from "../interfaces.js"
 import  { Request } from "express"
 
 export const resolvers={
