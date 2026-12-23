@@ -98,7 +98,7 @@ export async function getMachines(): Promise<IMachine[]> {
 }
 
 export async function getDowntimes(): Promise<INewDowntime[]> {
-  const offset=1;
+  const offset=0;
   try {
     const { rows } = await pool.query<INewDowntime>(`
       SELECT
@@ -116,6 +116,7 @@ export async function getDowntimes(): Promise<INewDowntime[]> {
       LEFT JOIN downtime_causes dc
         ON d.cause_id = dc.cause_id
       ORDER BY
+        d.started_at::date DESC,
         split_part(m.name, ' ', 1) ASC,
         NULLIF(split_part(m.name, ' ', 2), '')::int DESC NULLS LAST     
       LIMIT 50 OFFSET $1
@@ -140,6 +141,7 @@ export async function getDowntimesFromTheLast24Hours(): Promise<INewDowntime[]> 
         d.cause_id,
         dc.description AS cause_description,
         d.started_at,
+        DATE(d.started_at) AS downtime_day,
         d.details,
         d.finished_at
       FROM downtimes d
@@ -148,7 +150,9 @@ export async function getDowntimesFromTheLast24Hours(): Promise<INewDowntime[]> 
       LEFT JOIN downtime_causes dc
         ON d.cause_id = dc.cause_id
       WHERE d.started_at >= NOW() - INTERVAL '24 hours'
-      ORDER BY d.started_at 
+      ORDER BY DATE(d.started_at) AS downtime_day,
+      ORDER BY
+      d.started_at DESC
     `);
 
     return rows;

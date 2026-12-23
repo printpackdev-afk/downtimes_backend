@@ -5,7 +5,6 @@ export const downtimesRouter = Router()
 
 downtimesRouter.post('/',async (req,res)=>{
   const newDowntimes=req.body.newDowntimes
-  console.log({newDowntimes})
   if(!newDowntimes){
     res.status(400).json({
       message:"New downtimes are invalid"
