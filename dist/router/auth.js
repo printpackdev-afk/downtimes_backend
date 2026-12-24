@@ -2,7 +2,7 @@ import { Router } from "express";
 import { verifySync } from "@node-rs/bcrypt";
 import { createUser, getUserByEmail } from "../DB/nodePG/users.js";
 import z from "zod";
-import { eAccessGranted, emptyCookie, generateAndSerializeToken } from "../middlewares/cookies.js";
+import { eAccessGranted, emptyAndSerializedCookie, generateAndSerializeToken } from "../middlewares/cookies.js";
 export const auth = Router();
 // Define Zod schema for login input
 const loginSchema = z.object({
@@ -32,7 +32,13 @@ auth.post('/', async (req, res) => {
                 message: "Access denied, try again"
             });
         }
-        const token = generateAndSerializeToken(emailTrimedLowercase, eAccessGranted.Granted, user === null || user === void 0 ? void 0 : user.user_id, user.name, user.roles);
+        const token = generateAndSerializeToken({
+            email: user.email,
+            accessGranted: eAccessGranted.Granted,
+            name: user.name,
+            role: user.role,
+            user_id: user.user_id
+        });
         res.setHeader('Set-Cookie', token).status(201).json({
             ok: true,
             message: "Welcome",
@@ -98,7 +104,13 @@ auth.post('/signup', async (req, res) => {
             });
             return;
         }
-        const token = generateAndSerializeToken(email, eAccessGranted.Granted, newUser === null || newUser === void 0 ? void 0 : newUser.user_id, newUser.name, newUser.roles);
+        const token = generateAndSerializeToken({
+            email: newUser.email,
+            accessGranted: eAccessGranted.Granted,
+            name: newUser.name,
+            role: newUser.role,
+            user_id: newUser.user_id
+        });
         res.setHeader('Set-Cookie', token).status(201).json({
             ok: true,
             message: "User created",
@@ -114,8 +126,7 @@ auth.post('/signup', async (req, res) => {
 });
 auth.get('/logout', (req, res) => {
     try {
-        const serialized = emptyCookie();
-        res.setHeader('Set-Cookie', serialized);
+        res.setHeader('Set-Cookie', emptyAndSerializedCookie);
         return res.json({
             message: "You are logged out now",
             ok: true

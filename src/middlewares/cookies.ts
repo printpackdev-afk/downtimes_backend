@@ -1,62 +1,60 @@
-//This logic checks the database only each 2 hours
-//If you don't make any request in 3 days then you need to log in again
-
 import  Jwt from 'jsonwebtoken';
 import { serialize } from 'cookie';
-import 'dotenv/config'
-import { NextFunction, Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import { getUserByEmail } from '../DB/nodePG/users.js';
-// import { Logger } from '../helpers/Logger';
-
-if (!process.env.SECRET) {
-  throw new Error('SECRET environment variable is required');
-}
-const SECRET=process.env.SECRET;
-const isDevelopment=process.env.NODE_ENV||"";
 
 export enum eAccessGranted {
   Granted = "is granted",
   NotAllowed = "not allowed"
 }
 
-export interface IPayload {
-  ValidFrontEnd:string,
+interface IPayloadArgs{
   email:string,
   user_id:string,
-  renewCookieAfter:string
   name:string,
-  roles:string
-  accessGranded:eAccessGranted
-  iat:number
+  role:string,
+  accessGranted:eAccessGranted
+  // credits:number, DB will be the only source of true
 }
 
-export const generateAndSerializeToken = (email:string,accessGranded:eAccessGranted,_id:string,name:string,roles:string):string=>{
+export interface IPayload extends IPayloadArgs{
+  ValidFrontEnd:string,
+  renewCookieAfter:string
+  iat:number,
+}
+
+export const generateAndSerializeToken = (args:IPayloadArgs):string=>{
 
   const now = new Date();
   const renewCookieAfter = new Date(now);//copy to prevent mutation
-  renewCookieAfter.setHours(now.getMinutes() + 5); 
+  renewCookieAfter.setHours(now.getHours() + 25); 
   // renewCookieAfter.setSeconds(now.getSeconds() + 5);  //for testing
 
   const payload:IPayload = {
+    email:args.email,
+    accessGranted:args.accessGranted, 
+    user_id:args.user_id.toString(),
+    name:args.name,
+    role:args.role,
     ValidFrontEnd:"ValidFrontEnd",
-    email,
-    accessGranded, 
-    user_id:_id.toString(),
     renewCookieAfter:renewCookieAfter.toISOString(),
     iat: Math.floor(now.getTime() / 1000),  //standard unix 
-    name,
-    roles
   };
+
+  const SECRET=process.env.SECRET;
+  if(!SECRET||SECRET.length<10){
+    throw new Error(`There is no secret for cookies`)
+  }
   const token = Jwt.sign(payload,SECRET,{
-    expiresIn:'15Min',
+    expiresIn:'2 Days',
     
   })   
 
-  const serialized= serialize("MyTokenName",token,{
+  const serialized= serialize("SessionToken",token,{
     path:"/",
-    maxAge: 60*60*3, //these are secconds, don't trust anyone telling the opposite
-    sameSite:'strict', //prevents cross site reques forgery
-    secure: isDevelopment=='development'?false:true,  //https only?
+    maxAge: 60*60*24*2, //these are secconds, don't trust anyone telling the opposite
+    sameSite:'strict', //prevents cross site request forgery
+    secure: process.env.environment=='development'?false:true,  //https only?
     httpOnly: true   
   })
 
@@ -69,114 +67,96 @@ export interface AuthRequest extends Request{
     user_id:string
     email:string,
     name:string,
-    roles:string
   }
 }
 
-export const validateTokenAPI = async (req: AuthRequest, res: Response, next: NextFunction) => {
+export const validateSession = async (req: AuthRequest, res: Response, next: NextFunction) => {
 
   const denyAccess = () => {
     // For API routes, always return JSON
-    console.log(req.path)
-    if (req.originalUrl.startsWith('/api')) {
+    // console.log(req.path)
+    if (req.path.startsWith('/api')) {
       console.log("denying api")
       res.status(403).json({   
         ok: false,
         message: "Please log in to proceed"
       });
+      return
     } else {
       console.log("denying non api")
       // For non-API routes, redirect
       res.redirect('/');
+      return
     }
-    console.log("denying access");
   };
 
-  const token = req.cookies.MyTokenName;
+  const token = req.cookies.SessionToken;
   if (!token) {
-    // Logger.error('token not found')
-    console.log("token not found")
-    return denyAccess();  // Added return
+    return denyAccess(); 
   }
   try {
+    const SECRET=process.env.SECRET;
+    if(!SECRET||SECRET.length<10){
+      throw new Error(`There is no secret for cookies`)
+    }
     const payload = Jwt.verify(token, SECRET) as IPayload;
     
     if (!payload || payload?.ValidFrontEnd !== 'ValidFrontEnd') {
-      // Logger.error('Payload not found')
-      console.log('Payload not found')
-      return denyAccess();  // Added return
+      // Logger.error('','Payload not found')
+      return denyAccess();
     }
 
-    //this logic is to check the cookie only
-    if(payload.accessGranded!==eAccessGranted.Granted){
-      console.log("access not granted")
+    if(payload.accessGranted!==eAccessGranted.Granted){
+      // console.log("access not granted")
       return denyAccess()
     }
 
-    //This logic is to check the database (only after 2 hours)
+    //This logic is to avoid checking the database everytime
     const today=new Date()
     const renewCookieAfter=new Date(payload.renewCookieAfter)
-    console.log(renewCookieAfter)
+    // console.log(renewCookieAfter)
     if(renewCookieAfter<today){ //requires renewal
-      console.log("renewing cookie")
+      // console.log("renewing cookie")
       const user=await getUserByEmail(payload.email)
 
       if(user==null||user==undefined){
-        // Logger.error('User not found')
-        console.log('User not found')
+        // console.log('User not found')
         denyAccess()
         return
       }
 
-      if(user.expiration_date==undefined||user.expiration_date==undefined){
-        console.log("expiration = null or undefined")
-        req.user=payload
-        const newToken=generateAndSerializeToken(user.email,eAccessGranted.Granted,user.user_id,user.name,user.roles)
-        res.setHeader('Set-Cookie', newToken)
-        console.log("cookie has been renewed, permanent subscription")
-        next()
-        return
-      }
+      //renewing cookie
+      const newToken=generateAndSerializeToken({
+        accessGranted:eAccessGranted.Granted,
+        email:user.email,
+        name:user.name,
+        role:user.role,
+        user_id:user.user_id
+      })
+      // res.setHeader TO DO
+      // Error: Cannot set headers after they are sent to the client
+      res.append('Set-Cookie', newToken)
+      // console.log("cookie has been renewed")
+      req.user=payload
+      next()
+      return
 
-      if(user?.expiration_date>today){ //subscription not finished
-        console.log("subscription not finished")
-        req.user=payload
-        
-        const newToken=generateAndSerializeToken(user.email,eAccessGranted.Granted,user.user_id,user.name,user.roles)
-        res.setHeader('Set-Cookie', newToken)
-        console.log("cookie has been renewed, temporal subscription")
-        next()
-      }
     }
     else{ 
       req.user=payload
-      console.log("catching the end")
+      // console.log("catching the end")
       next();  // Only call next if validation succeeds
     }
   } catch (error) {
-    return denyAccess();  // Added return
+    return denyAccess();
   }
 }
 
+export const emptyAndSerializedCookie=serialize("SessionToken","",{
+  path:"/",
+  maxAge: 0, //this are secconds, don't trust anyone telling the opposite
+  sameSite:'strict', //prevents cross site reques forgery
+  secure: process.env.environment=='development'?false:true,  //https only
+  httpOnly: true   
+})
 
-
-
-
-
-
-
-
-
-
-
-export const emptyCookie: () => string=()=>{
-  const serialized=serialize("MyTokenName","",{
-    path:"/",
-    maxAge: 0, //this are secconds, don't trust anyone telling the opposite
-    sameSite:'strict', //prevents cross site reques forgery
-    secure: isDevelopment=='development'?false:true,  //https only
-    httpOnly: true   
-  })
-
-  return serialized;
-}

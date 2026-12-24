@@ -56,6 +56,28 @@ async function main() {
       CREATE INDEX idx_downtimes_started_at
       ON downtimes (started_at);
 
+      -- USER ROLE ENUM
+      DO $$ BEGIN
+        CREATE TYPE user_role AS ENUM ('technician','user', 'admin', 'supervisor','visitor');
+      EXCEPTION WHEN duplicate_object THEN null; END $$;
+
+      -- USERS
+      CREATE TABLE IF NOT EXISTS users (
+        user_id VARCHAR(255) PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        email CITEXT UNIQUE NOT NULL, -- case-insensitive
+        password VARCHAR(255) NOT NULL,
+        active BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP,
+        expiration_date TIMESTAMP,
+        role user_role NOT NULL DEFAULT 'visitor',
+        otp VARCHAR(6),
+        buffer TEXT
+      );
+
+      CREATE INDEX idx_users_email
+      ON users (email);
 
 
     `);

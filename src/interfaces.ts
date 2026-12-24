@@ -37,7 +37,7 @@ export interface DBUser extends IUser{
   created_at:Date, //timestamp not null
   updated_at:Date, //timestamp
   expiration_date:Date|null 
-  roles:string  //not null
+  role:string  //not null
   OTP:string|null
   buffer:string|null
 }

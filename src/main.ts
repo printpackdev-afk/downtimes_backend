@@ -8,6 +8,7 @@ import { pages } from "./router/pages.js";
 import { limiter, strictLimiter } from "./middlewares/rateLimit.js";
 import { testConnection } from "./DB/nodePG/dbConnection.js";
 import { downtimesRouter } from "./router/downtimes.js";
+import { validateSession } from "./middlewares/cookies.js";
 
 const __dirname=process.cwd();
 const app = express();
@@ -24,7 +25,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser())
 
 app.use("/api/login",strictLimiter,auth)
-app.use('/api/downtimes',downtimesRouter)  
+app.use('/api/downtimes',validateSession,downtimesRouter)  
 
 app.use("/", pages);
 

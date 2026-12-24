@@ -20,7 +20,7 @@ export async function createUser(user) {
     const query = `
     INSERT INTO users (
       user_id, name, email, password, active, 
-      expiration_date, roles, OTP, buffer
+      expiration_date, role, OTP, buffer
     ) 
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
     RETURNING *;
