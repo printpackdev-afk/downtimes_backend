@@ -116,7 +116,6 @@ auth.get('/logout', (req, res) => {
     try {
         const serialized = emptyCookie();
         res.setHeader('Set-Cookie', serialized);
-        // Always return success - even if cookie clearing "fails"
         return res.json({
             message: "You are logged out now",
             ok: true

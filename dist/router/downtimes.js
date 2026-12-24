@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { addDowntimes, getDowntimeCauses, getMachines, getDowntimes, getDowntimesFromTheLast24Hours } from "../DB/nodePG/downtimes.js";
 export const downtimesRouter = Router();
-downtimesRouter.post('/', async (req, res) => {
+downtimesRouter.put('/', async (req, res) => {
     const newDowntimes = req.body.newDowntimes;
     if (!newDowntimes) {
         res.status(400).json({
@@ -11,8 +11,10 @@ downtimesRouter.post('/', async (req, res) => {
     }
     try {
         await addDowntimes(newDowntimes);
+        const downtimes = await getDowntimesFromTheLast24Hours();
         res.json({
-            message: "success"
+            message: "The downtimes have been updated",
+            downtimes
         });
     }
     catch (e) {
@@ -27,7 +29,7 @@ downtimesRouter.get('/resourses', async (req, res) => {
     const machines = await getMachines();
     const downtimes = await getDowntimesFromTheLast24Hours();
     res.json({
-        message: "success",
+        message: "Data fetched succesfully",
         downtimeCauses,
         machines,
         downtimes
@@ -36,7 +38,7 @@ downtimesRouter.get('/resourses', async (req, res) => {
 downtimesRouter.get('/', async (req, res) => {
     const downtimes = await getDowntimes();
     res.json({
-        message: "success",
+        message: "Data fetched succesfully",
         downtimes
     });
 });

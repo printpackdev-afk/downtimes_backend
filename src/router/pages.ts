@@ -7,12 +7,7 @@ const __dirname=process.cwd();
 
 export const pages=express.Router();
 
-pages.use(
-  express.static(path.join(__dirname, "public"))
-);
-
-//express 5 code
-/* pages.use(express.static(path.join(__dirname, 'public'), {
+pages.use(express.static(path.join(__dirname, 'public'), {
   setHeaders: (res, path) => {
     if (path.endsWith('.html')) {
       // No cache for HTML files
@@ -25,9 +20,9 @@ pages.use(
       mime.lookup(path) || 'application/octet-stream'
     );
   },
-})); */
+}));
 
-pages.get('/private',validateTokenAPI,(req:Request,res:Response)=>{
+pages.get('/private',(req:Request,res:Response)=>{
   res.sendFile(path.join(__dirname, "public", "index.html"));
 })
 
@@ -35,6 +30,6 @@ pages.get("/",(req: Request, res: Response) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-pages.get("/*",(req: Request, res: Response) => {
+pages.get("/*foo",(req: Request, res: Response) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });

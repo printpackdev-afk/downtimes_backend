@@ -141,7 +141,6 @@ export async function getDowntimesFromTheLast24Hours(): Promise<INewDowntime[]> 
         d.cause_id,
         dc.description AS cause_description,
         d.started_at,
-        DATE(d.started_at) AS downtime_day,
         d.details,
         d.finished_at
       FROM downtimes d
@@ -150,9 +149,8 @@ export async function getDowntimesFromTheLast24Hours(): Promise<INewDowntime[]> 
       LEFT JOIN downtime_causes dc
         ON d.cause_id = dc.cause_id
       WHERE d.started_at >= NOW() - INTERVAL '24 hours'
-      ORDER BY DATE(d.started_at) AS downtime_day,
       ORDER BY
-      d.started_at DESC
+        d.started_at DESC
     `);
 
     return rows;
