@@ -3,6 +3,7 @@ import mime from 'mime-types';
 import express, { type Request, type Response } from 'express';
 // import { validateTokenAPI } from '../middlewares/cookies.js';
 
+
 const __dirname=process.cwd();
 
 export const pages=express.Router();
@@ -13,7 +14,6 @@ pages.use(express.static(path.join(__dirname,
     res.setHeader('Content-Type', mime.lookup(path) || 'application/octet-stream');
   }
 }));
-
 
 pages.get('/private',(req:Request,res:Response)=>{
   res.sendFile(path.join(__dirname, "public", "index.html"));
