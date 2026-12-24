@@ -116,9 +116,10 @@ export async function getDowntimes(): Promise<INewDowntime[]> {
       LEFT JOIN downtime_causes dc
         ON d.cause_id = dc.cause_id
       ORDER BY
-        d.started_at::date DESC,
+        (d.started_at AT TIME ZONE 'America/Mexico_City')::date DESC,
         split_part(m.name, ' ', 1) ASC,
-        NULLIF(split_part(m.name, ' ', 2), '')::int DESC NULLS LAST     
+        NULLIF(split_part(m.name, ' ', 2), '')::int DESC NULLS LAST,
+        d.started_at DESC  
       LIMIT 50 OFFSET $1
     `,
       [offset]
