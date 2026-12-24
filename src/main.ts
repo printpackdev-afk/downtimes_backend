@@ -13,7 +13,6 @@ import { limiter, strictLimiter } from "./middlewares/rateLimit.js";
 import { resolvers } from "./graphql/resolvers.js";
 import { testConnection } from "./DB/nodePG/dbConnection.js";
 import path from "node:path";
-import { corsMiddleware } from "./middlewares/cors.js";
 import { downtimesRouter } from "./router/downtimes.js";
 
 const __dirname=process.cwd();
@@ -43,7 +42,6 @@ app.set('trust proxy', 1);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser())
-// app.use(corsMiddleware);
 
 app.use("/api/login",strictLimiter,auth)
 app.use('/api/downtimes',downtimesRouter)  
@@ -55,7 +53,7 @@ app.use('/api/graphql',[limiter],apolloMiddleware(apolloServer,
   }
 ))
 
-app.use("/",limiter, pages);
+app.use("/", pages);
 
 export default app; 
 
