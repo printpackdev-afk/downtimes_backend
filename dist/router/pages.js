@@ -1,18 +1,23 @@
+import { Router } from 'express';
 import path from 'path';
 import mime from 'mime-types';
 import express from 'express';
-// import { validateTokenAPI } from '../middlewares/cookies.js';
-const __dirname = process.cwd();
-export const pages = express.Router();
-pages.use(express.static(path.join(__dirname, 'public'), {
+export const pages = Router();
+const distPath = path.join(process.cwd(), 'public');
+pages.use("/assets", express.static(path.join(distPath, "assets"), {
+    etag: true,
+    lastModified: true,
+    maxAge: "1y",
+    immutable: true,
+}));
+pages.use(express.static(distPath, {
     setHeaders: (res, path) => {
         res.setHeader('Content-Type', mime.lookup(path) || 'application/octet-stream');
     }
 }));
-pages.get('/private', (req, res) => {
-    res.sendFile(path.join(__dirname, "public", "index.html"));
-});
-pages.get('/*foo', async (req, res) => {
-    const filePath = path.join(__dirname, 'public', `index.html`);
-    res.sendFile(filePath);
+pages.get('*foo', (req, res, next) => {
+    if (req.path.startsWith('/assets/')) {
+        return next();
+    }
+    res.sendFile(path.join(distPath, 'index.html'));
 });

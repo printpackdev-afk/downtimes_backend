@@ -37,7 +37,6 @@ app.set('trust proxy', 1);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
-// app.use(corsMiddleware);
 app.use("/api/login", strictLimiter, auth);
 app.use('/api/downtimes', downtimesRouter);
 app.use('/api/graphql', [limiter], apolloMiddleware(apolloServer, {
@@ -45,7 +44,7 @@ app.use('/api/graphql', [limiter], apolloMiddleware(apolloServer, {
         req, res,
     }),
 }));
-app.use("/", limiter, pages);
+app.use("/", pages);
 export default app;
 if (process.env.NODE_ENV !== "production") {
     const PORT = (_a = process.env.PORT) !== null && _a !== void 0 ? _a : 4000;
