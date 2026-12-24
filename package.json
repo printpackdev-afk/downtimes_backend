@@ -19,8 +19,6 @@
     "typescript": "^5"
   },
   "dependencies": {
-    "@apollo/server": "^5.0.0",
-    "@as-integrations/express4": "^1.1.2",
     "@node-rs/bcrypt": "^1.10.7",
     "@types/express": "^5.0.3",
     "@types/mime-types": "^3.0.1",
@@ -30,7 +28,6 @@
     "dotenv": "^17.2.2",
     "express": "^5.3.0",
     "express-rate-limit": "^8.1.0",
-    "graphql": "^16.11.0",
     "jsonwebtoken": "^9.0.2",
     "mime-types": "^3.0.1",
     "nanoid": "^5.1.5",
