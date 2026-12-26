@@ -15,7 +15,7 @@ pages.use(express.static(distPath, {
         res.setHeader('Content-Type', mime.lookup(path) || 'application/octet-stream');
     }
 }));
-pages.get('*foo', (req, res, next) => {
+pages.get('/*foo', (req, res, next) => {
     if (req.path.startsWith('/assets/')) {
         return next();
     }

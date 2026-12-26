@@ -1,3 +1,4 @@
+import { AppError } from '../../middlewares/errorHandler.js';
 import { pool } from './dbConnection.js';
 
 export interface INewDowntime {
@@ -20,11 +21,41 @@ export interface IDowntimeDB {
   finished_at: Date | null;
 }
 
-export async function addDowntimes(downtimes: INewDowntime[]): Promise<void> {
+export async function createDowntime(downtime: INewDowntime): Promise<IDowntimeDB> {
+  try {
+    const query = `
+      INSERT INTO downtimes (
+        machine_id,
+        cause_id,
+        started_at,
+        details
+      )
+      VALUES (
+        $1, $2, COALESCE($3::TIMESTAMPTZ, NOW()), $4
+      )
+      RETURNING *;
+    `;
+
+    const result=await pool.query(query, [
+      downtime.machine_id,
+      downtime.cause_id,
+      downtime.started_at,
+      downtime.details
+    ]);
+
+    if (result.rows.length === 0) 
+      throw new AppError(createDowntime.name,{downtime,result},409,"Conflict when creating the downtime");
+    
+    return result.rows[0]
+  } catch (error) {
+    throw new AppError(createDowntime.name,error,409,"Conflict when creating the downtime");
+  }
+}
+
+export async function putDowntimes(downtimes: INewDowntime[]): Promise<void> {
   if (downtimes.length === 0) return;
 
   try {
-
     const query = `
       INSERT INTO downtimes (
         downtime_id,
@@ -59,10 +90,10 @@ export async function addDowntimes(downtimes: INewDowntime[]): Promise<void> {
     }
 
     await pool.query('COMMIT');
-    console.log('success');
+    console.log('put success');
   } catch (error) {
     await pool.query('ROLLBACK');
-    throw error;
+    throw new AppError(putDowntimes.name,{downtimes,error},409,"The downtimes couldn't be edited")
   }
 }
 
@@ -77,8 +108,7 @@ export async function getDowntimeCauses(): Promise<IDowntimeCause[]> {
     );
     return rows;
   } catch (e) {
-    console.error('Error getting preventives:', e);
-    throw 'Database error while fetching downtime causes';
+    throw new AppError(createDowntime.name,e,500,"We couldn't obtain the downtimes")
   }
 }
 
@@ -92,8 +122,7 @@ export async function getMachines(): Promise<IMachine[]> {
     const { rows } = await pool.query<IMachine>(`SELECT * FROM machines`);
     return rows;
   } catch (e) {
-    console.error('Error getting preventives:', e);
-    throw 'Database error while fetching downtime causes';
+    throw new AppError(createDowntime.name,e,500,"We couldn't get the machines")
   }
 }
 
@@ -127,8 +156,7 @@ export async function getDowntimes(): Promise<INewDowntime[]> {
 
     return rows;
   } catch (e) {
-    console.error('Error getting downtimes:', e);
-    throw new Error('Database error while fetching downtimes');
+    throw new AppError(createDowntime.name,e)
   }
 }
 
@@ -156,42 +184,8 @@ export async function getDowntimesFromTheLast24Hours(): Promise<INewDowntime[]> 
 
     return rows;
   } catch (e) {
-    console.error('Error getting downtimes from the last 24 hours:', e);
-    throw new Error('Database error while fetching downtimes from the last 24 hours');
+    throw new AppError(createDowntime.name,e)
   }
 }
 
-export async function getDowntimesFromDate(date: Date): Promise<INewDowntime[]> {
-  try {
-    const { rows } = await pool.query<INewDowntime>(
-      `
-      SELECT
-        d.downtime_id,
-        d.machine_id,
-        m.name AS machine_name,
-        d.cause_id,
-        dc.description AS cause_description,
-        d.started_at,
-        d.details,
-        d.finished_at
-      FROM downtimes d
-      LEFT JOIN machines m
-        ON d.machine_id = m.machine_id
-      LEFT JOIN downtime_causes dc
-        ON d.cause_id = dc.cause_id
-      WHERE d.started_at >= $1
-      ORDER BY
-        DATE(d.started_at) DESC,
-        split_part(m.name, ' ', 1) ASC,
-        NULLIF(split_part(m.name, ' ', 2), '')::int DESC NULLS LAST   
-      `,
-      [date]
-    );
-
-    return rows;
-  } catch (e) {
-    console.error('Error getting downtimes from date:', e);
-    throw new Error('Database error while fetching downtimes from the specified date');
-  }
-}
 

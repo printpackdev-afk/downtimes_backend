@@ -39,8 +39,12 @@ export const generateAndSerializeToken = (args) => {
 };
 export const validateSession = async (req, res, next) => {
     const denyAccess = () => {
-        // For API routes, always return JSON
-        // console.log(req.path)
+        console.log("denying access");
+        res.status(403).json({
+            ok: false,
+            message: "Please log in to proceed"
+        });
+        return;
         if (req.path.startsWith('/api')) {
             console.log("denying api");
             res.status(403).json({
@@ -50,9 +54,9 @@ export const validateSession = async (req, res, next) => {
             return;
         }
         else {
-            console.log("denying non api");
+            console.log("denying page");
             // For non-API routes, redirect
-            res.redirect('/');
+            res.redirect('/auth'); //does't work
             return;
         }
     };

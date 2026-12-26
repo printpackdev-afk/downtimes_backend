@@ -1,5 +1,34 @@
+import { AppError } from '../../middlewares/errorHandler.js';
 import { pool } from './dbConnection.js';
-export async function addDowntimes(downtimes) {
+export async function createDowntime(downtime) {
+    try {
+        const query = `
+      INSERT INTO downtimes (
+        machine_id,
+        cause_id,
+        started_at,
+        details
+      )
+      VALUES (
+        $1, $2, COALESCE($3::TIMESTAMPTZ, NOW()), $4
+      )
+      RETURNING *;
+    `;
+        const result = await pool.query(query, [
+            downtime.machine_id,
+            downtime.cause_id,
+            downtime.started_at,
+            downtime.details
+        ]);
+        if (result.rows.length === 0)
+            throw new AppError(createDowntime.name, { downtime, result }, 409, "Conflict when creating the downtime");
+        return result.rows[0];
+    }
+    catch (error) {
+        throw new AppError(createDowntime.name, error, 409, "Conflict when creating the downtime");
+    }
+}
+export async function putDowntimes(downtimes) {
     if (downtimes.length === 0)
         return;
     try {
@@ -35,11 +64,11 @@ export async function addDowntimes(downtimes) {
             ]);
         }
         await pool.query('COMMIT');
-        console.log('success');
+        console.log('put success');
     }
     catch (error) {
         await pool.query('ROLLBACK');
-        throw error;
+        throw new AppError(putDowntimes.name, { downtimes, error }, 409, "The downtimes couldn't be edited");
     }
 }
 export async function getDowntimeCauses() {
@@ -48,8 +77,7 @@ export async function getDowntimeCauses() {
         return rows;
     }
     catch (e) {
-        console.error('Error getting preventives:', e);
-        throw 'Database error while fetching downtime causes';
+        throw new AppError(createDowntime.name, e, 500, "We couldn't obtain the downtimes");
     }
 }
 export async function getMachines() {
@@ -58,8 +86,7 @@ export async function getMachines() {
         return rows;
     }
     catch (e) {
-        console.error('Error getting preventives:', e);
-        throw 'Database error while fetching downtime causes';
+        throw new AppError(createDowntime.name, e, 500, "We couldn't get the machines");
     }
 }
 export async function getDowntimes() {
@@ -90,8 +117,7 @@ export async function getDowntimes() {
         return rows;
     }
     catch (e) {
-        console.error('Error getting downtimes:', e);
-        throw new Error('Database error while fetching downtimes');
+        throw new AppError(createDowntime.name, e);
     }
 }
 export async function getDowntimesFromTheLast24Hours() {
@@ -118,37 +144,6 @@ export async function getDowntimesFromTheLast24Hours() {
         return rows;
     }
     catch (e) {
-        console.error('Error getting downtimes from the last 24 hours:', e);
-        throw new Error('Database error while fetching downtimes from the last 24 hours');
-    }
-}
-export async function getDowntimesFromDate(date) {
-    try {
-        const { rows } = await pool.query(`
-      SELECT
-        d.downtime_id,
-        d.machine_id,
-        m.name AS machine_name,
-        d.cause_id,
-        dc.description AS cause_description,
-        d.started_at,
-        d.details,
-        d.finished_at
-      FROM downtimes d
-      LEFT JOIN machines m
-        ON d.machine_id = m.machine_id
-      LEFT JOIN downtime_causes dc
-        ON d.cause_id = dc.cause_id
-      WHERE d.started_at >= $1
-      ORDER BY
-        DATE(d.started_at) DESC,
-        split_part(m.name, ' ', 1) ASC,
-        NULLIF(split_part(m.name, ' ', 2), '')::int DESC NULLS LAST   
-      `, [date]);
-        return rows;
-    }
-    catch (e) {
-        console.error('Error getting downtimes from date:', e);
-        throw new Error('Database error while fetching downtimes from the specified date');
+        throw new AppError(createDowntime.name, e);
     }
 }

@@ -23,7 +23,7 @@ pages.use(express.static(distPath, {
   }
 }));
 
-pages.get('*foo', (req, res, next) => {
+pages.get('/*foo', (req, res, next) => {
   if (req.path.startsWith('/assets/')) {
     return next();
   }

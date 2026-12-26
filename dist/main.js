@@ -9,6 +9,7 @@ import { strictLimiter } from "./middlewares/rateLimit.js";
 import { testConnection } from "./DB/nodePG/dbConnection.js";
 import { downtimesRouter } from "./router/downtimes.js";
 import { validateSession } from "./middlewares/cookies.js";
+import { errorHandler } from "./middlewares/errorHandler.js";
 const __dirname = process.cwd();
 const app = express();
 // Run testConnection at cold start
@@ -20,6 +21,7 @@ app.set('trust proxy', 1);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+app.use(errorHandler);
 app.use("/api/login", strictLimiter, auth);
 app.use('/api/downtimes', validateSession, downtimesRouter);
 app.use("/", pages);

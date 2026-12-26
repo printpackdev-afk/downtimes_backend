@@ -143,10 +143,11 @@ auth.get('/logout', (req, res) => {
   try {
     res.setHeader('Set-Cookie', emptyAndSerializedCookie);
     
-    return res.json({
+    res.json({
       message: "You are logged out now",
       ok: true
     });
+    return 
   } catch (error) {
     // This should rarely happen, but ensures the endpoint never crashes
     console.error('Logout error:', error);
