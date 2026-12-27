@@ -10,7 +10,7 @@ import { testConnection } from "./DB/nodePG/dbConnection.js";
 import { downtimesRouter } from "./router/downtimes.js";
 import { validateSession } from "./middlewares/cookies.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
-const __dirname = process.cwd();
+import { dashboard } from "./router/dashboard.js";
 const app = express();
 // Run testConnection at cold start
 testConnection().catch(err => {
@@ -24,6 +24,8 @@ app.use(cookieParser());
 app.use(errorHandler);
 app.use("/api/login", strictLimiter, auth);
 app.use('/api/downtimes', validateSession, downtimesRouter);
+//TO DO  add middleware
+app.use('/api/dashboard', dashboard);
 app.use("/", pages);
 export default app;
 if (process.env.NODE_ENV !== "production") {

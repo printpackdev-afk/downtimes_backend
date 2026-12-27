@@ -19,3 +19,23 @@ export interface DBUser extends IUser{
   OTP:string|null
   buffer:string|null
 }
+
+export interface INewDowntime {
+  downtime_id?: string;
+  machine_id: string;
+  cause_id: number;
+  started_at: Date;
+  details: string | null;
+  finished_at: Date | null;
+}
+
+export interface IDowntimeDB {
+  downtime_id: string;
+  machine_id: string;
+  machine_name: string;
+  cause_id: number;
+  cause_description: string;
+  started_at: Date;
+  details: string | null;
+  finished_at: Date | null;
+}

@@ -77,7 +77,7 @@ export async function getDowntimeCauses() {
         return rows;
     }
     catch (e) {
-        throw new AppError(createDowntime.name, e, 500, "We couldn't obtain the downtimes");
+        throw new AppError(getDowntimeCauses.name, e, 500, "We couldn't obtain the downtimes");
     }
 }
 export async function getMachines() {
@@ -86,7 +86,7 @@ export async function getMachines() {
         return rows;
     }
     catch (e) {
-        throw new AppError(createDowntime.name, e, 500, "We couldn't get the machines");
+        throw new AppError(getMachines.name, e, 500, "We couldn't get the machines");
     }
 }
 export async function getDowntimes() {
@@ -117,7 +117,7 @@ export async function getDowntimes() {
         return rows;
     }
     catch (e) {
-        throw new AppError(createDowntime.name, e);
+        throw new AppError(getDowntimes.name, e);
     }
 }
 export async function getDowntimesFromTheLast24Hours() {
@@ -144,6 +144,6 @@ export async function getDowntimesFromTheLast24Hours() {
         return rows;
     }
     catch (e) {
-        throw new AppError(createDowntime.name, e);
+        throw new AppError(getDowntimesFromTheLast24Hours.name, e);
     }
 }

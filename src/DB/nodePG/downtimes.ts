@@ -1,25 +1,6 @@
+import { IDowntimeDB, INewDowntime } from '../../interfaces.js';
 import { AppError } from '../../middlewares/errorHandler.js';
 import { pool } from './dbConnection.js';
-
-export interface INewDowntime {
-  downtime_id?: string;
-  machine_id: string;
-  cause_id: number;
-  started_at: Date;
-  details: string | null;
-  finished_at: Date | null;
-}
-
-export interface IDowntimeDB {
-  downtime_id: string;
-  machine_id: string;
-  machine_name: string;
-  cause_id: number;
-  cause_description: string;
-  started_at: Date;
-  details: string | null;
-  finished_at: Date | null;
-}
 
 export async function createDowntime(downtime: INewDowntime): Promise<IDowntimeDB> {
   try {
@@ -108,7 +89,7 @@ export async function getDowntimeCauses(): Promise<IDowntimeCause[]> {
     );
     return rows;
   } catch (e) {
-    throw new AppError(createDowntime.name,e,500,"We couldn't obtain the downtimes")
+    throw new AppError(getDowntimeCauses.name,e,500,"We couldn't obtain the downtimes")
   }
 }
 
@@ -122,7 +103,7 @@ export async function getMachines(): Promise<IMachine[]> {
     const { rows } = await pool.query<IMachine>(`SELECT * FROM machines`);
     return rows;
   } catch (e) {
-    throw new AppError(createDowntime.name,e,500,"We couldn't get the machines")
+    throw new AppError(getMachines.name,e,500,"We couldn't get the machines")
   }
 }
 
@@ -156,7 +137,7 @@ export async function getDowntimes(): Promise<INewDowntime[]> {
 
     return rows;
   } catch (e) {
-    throw new AppError(createDowntime.name,e)
+    throw new AppError(getDowntimes.name,e)
   }
 }
 
@@ -184,7 +165,7 @@ export async function getDowntimesFromTheLast24Hours(): Promise<INewDowntime[]> 
 
     return rows;
   } catch (e) {
-    throw new AppError(createDowntime.name,e)
+    throw new AppError(getDowntimesFromTheLast24Hours.name,e)
   }
 }
 
