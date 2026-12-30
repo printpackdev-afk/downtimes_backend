@@ -14,7 +14,6 @@ interface IPayloadArgs{
   name:string,
   role:string,
   accessGranted:eAccessGranted
-  // credits:number, DB will be the only source of true
 }
 
 export interface IPayload extends IPayloadArgs{
@@ -27,7 +26,7 @@ export const generateAndSerializeToken = (args:IPayloadArgs):string=>{
 
   const now = new Date();
   const renewCookieAfter = new Date(now);//copy to prevent mutation
-  renewCookieAfter.setHours(now.getHours() + 25); 
+  renewCookieAfter.setHours(now.getHours() + 72); 
   // renewCookieAfter.setSeconds(now.getSeconds() + 5);  //for testing
 
   const payload:IPayload = {
@@ -74,24 +73,14 @@ export const validateSession = async (req: AuthRequest, res: Response, next: Nex
 
   const denyAccess = () => {
     console.log("denying access")
+    if (req.path.startsWith('/api')) {
+      console.log("denying api")
+    }
     res.status(403).json({   
       ok: false,
       message: "Please log in to proceed"
     });
     return
-    if (req.path.startsWith('/api')) {
-      console.log("denying api")
-      res.status(403).json({   
-        ok: false,
-        message: "Please log in to proceed"
-      });
-      return
-    } else {
-      console.log("denying page")
-      // For non-API routes, redirect
-      res.redirect('/auth');//does't work
-      return
-    }
   };
 
   const token = req.cookies.SessionToken;

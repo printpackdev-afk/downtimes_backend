@@ -9,7 +9,7 @@ export var eAccessGranted;
 export const generateAndSerializeToken = (args) => {
     const now = new Date();
     const renewCookieAfter = new Date(now); //copy to prevent mutation
-    renewCookieAfter.setHours(now.getHours() + 25);
+    renewCookieAfter.setHours(now.getHours() + 72);
     // renewCookieAfter.setSeconds(now.getSeconds() + 5);  //for testing
     const payload = {
         email: args.email,
@@ -40,25 +40,14 @@ export const generateAndSerializeToken = (args) => {
 export const validateSession = async (req, res, next) => {
     const denyAccess = () => {
         console.log("denying access");
+        if (req.path.startsWith('/api')) {
+            console.log("denying api");
+        }
         res.status(403).json({
             ok: false,
             message: "Please log in to proceed"
         });
         return;
-        if (req.path.startsWith('/api')) {
-            console.log("denying api");
-            res.status(403).json({
-                ok: false,
-                message: "Please log in to proceed"
-            });
-            return;
-        }
-        else {
-            console.log("denying page");
-            // For non-API routes, redirect
-            res.redirect('/auth'); //does't work
-            return;
-        }
     };
     const token = req.cookies.SessionToken;
     if (!token) {

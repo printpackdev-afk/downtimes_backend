@@ -2,7 +2,8 @@ import { AppError } from '../../middlewares/errorHandler.js';
 import { pool } from './dbConnection.js';
 export async function getDowntimesPerMachine(initialDate, finalDate) {
     try {
-        const { rows } = await pool.query(/* sql */ `
+        const { rows } = await pool.query(
+        /* sql */ `
       WITH machine_causes AS (
         SELECT
           m.machine_id,
@@ -68,5 +69,61 @@ export async function getDowntimesPerMachine(initialDate, finalDate) {
     }
     catch (e) {
         throw new AppError(getDowntimesPerMachine.name, e);
+    }
+}
+export async function getMTTRfromLast7days(lastDate) {
+    try {
+        const { rows } = await pool.query(
+        /* sql */ `
+    WITH days AS (
+        SELECT generate_series(
+            $1::date - INTERVAL '6 days',
+            $1::date,
+            INTERVAL '1 day'
+        )::date AS day
+    ),
+    daily_mttr AS (
+        SELECT
+            m.machine_id,
+            m.name AS machine_name,
+            d.day,
+            COALESCE(
+                AVG(
+                    EXTRACT(EPOCH FROM (
+                        LEAST(
+                            COALESCE(dt.finished_at, NOW()),
+                            d.day + INTERVAL '1 day'
+                        )
+                        -
+                        GREATEST(
+                            dt.started_at,
+                            d.day
+                        )
+                    )) / 60.0
+                ),
+                0
+            ) AS mttr
+        FROM machines m
+        CROSS JOIN days d
+        LEFT JOIN downtimes dt
+            ON dt.machine_id = m.machine_id
+            AND dt.started_at < d.day + INTERVAL '1 day'
+            AND COALESCE(dt.finished_at, NOW()) > d.day
+        GROUP BY
+            m.machine_id,
+            m.name,
+            d.day
+    )
+    SELECT
+        machine_name,
+        ARRAY_AGG(ROUND(mttr::numeric, 2) ORDER BY day) AS "mttrFromlastDays"
+    FROM daily_mttr
+    GROUP BY machine_id, machine_name
+    ORDER BY machine_name;
+    `, [lastDate]);
+        return rows;
+    }
+    catch (e) {
+        throw new AppError(getMTTRfromLast7days.name, e);
     }
 }
